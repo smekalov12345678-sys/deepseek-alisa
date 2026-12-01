@@ -4,8 +4,8 @@ import os
 
 app = FastAPI()
 
-# Используем ProxyAPI (работает в РФ, дает бесплатные токены при регистрации)
-API_URL = "https://api.proxyapi.ru/openai/v1/chat/completions"
+# Правильный URL для ProxyAPI
+API_URL = "https://api.proxyapi.ru/v1/chat/completions"
 API_KEY = os.getenv("DEEPSEEK_API_KEY") 
 
 @app.post("/")
@@ -18,19 +18,18 @@ async def main(request: Request):
             API_URL,
             headers={"Authorization": f"Bearer {API_KEY}"},
             json={
-                "model": "gpt-4o-mini",
+                "model": "openai/gpt-4o-mini",
                 "messages": [{"role": "user", "content": user_text}],
             },
             timeout=30.0
         )
     
-    try:
-        # Пытаемся достать ответ
+    if response.status_code == 200:
         answer = response.json()["choices"][0]["message"]["content"]
-    except Exception as e:
-        # Если произошла ошибка, выводим её в логи и просим Алису повторить
-        print(f"Ошибка API: {response.text}")
-        answer = "Извините, произошла ошибка при обращении к нейросети. Проверьте баланс и ключ."
+    else:
+        # Выводим реальную ошибку в логи FastAPI Cloud
+        print(f"Ошибка API (код {response.status_code}): {response.text}")
+        answer = f"Ошибка API: код {response.status_code}. Проверьте ключ и баланс."
 
     return {
         "version": body["version"],
